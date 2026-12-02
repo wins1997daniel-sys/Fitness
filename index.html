@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Фитнес-трекер</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#111114;--c:#1f1f25;--t:#f2f2f4;--m:#9a9aa8;--a:#ff6b35;--g:#3ecf8e;--r:#ff5c5c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font:16px/1.4 system-ui,sans-serif;padding:14px 14px 80px;max-width:520px;margin:auto}
+h1{font-size:24px;margin:10px 0 4px}h2{font-size:19px;margin:10px 0}
+.m{color:var(--m);font-size:14px}
+.b{display:block;width:100%;padding:14px;margin:8px 0;border:0;border-radius:12px;background:var(--c);color:var(--t);font-size:16px;text-align:left}
+.b.p{background:var(--a);color:#fff;font-weight:600;text-align:center}
+.b.s{background:none;border:1px solid #333;text-align:center}
+.b.x{width:auto;margin:0;padding:6px 12px;background:#33202a;color:var(--r)}
+.c{background:var(--c);border-radius:12px;padding:12px;margin:8px 0}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g .b{margin:0;text-align:center}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.g3 .b{margin:0;text-align:center;padding:12px 4px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0}
+input{background:#2a2a32;border:0;border-radius:10px;color:var(--t);font-size:22px;text-align:center;padding:10px;width:100%;margin:6px 0}
+.row input{font-size:16px;text-align:left;flex:1;margin:0}.row .b{width:auto;margin:0}
+.rest{background:#2b2113;color:#ffb347;border-radius:10px;padding:8px;text-align:center;margin:8px 0}
+.bar{height:8px;border-radius:4px;background:var(--a);margin-top:4px}
+#t{position:fixed;left:14px;right:14px;bottom:20px;background:#fff;color:#111;padding:12px;border-radius:12px;display:none;z-index:9;max-width:492px;margin:auto;font-size:15px}
+</style></head><body><div id="app"></div><div id="t"></div>
+<script>
+const tg=window.Telegram&&Telegram.WebApp;try{tg.ready();tg.expand();tg.setHeaderColor('#111114');tg.setBackgroundColor('#111114')}catch(e){}
+const G={"Грудь":["Жим штанги лёжа","Жим гантелей на наклонной","Разводка гантелей","Жим в тренажёре","Отжимания на брусьях"],
+"Спина":["Тяга верхнего блока","Тяга штанги в наклоне","Тяга горизонтального блока","Подтягивания","Становая тяга"],
+"Ноги":["Приседания со штангой","Жим ногами","Выпады с гантелями","Румынская тяга","Разгибание ног","Сгибание ног","Подъём на носки"],
+"Плечи":["Жим гантелей сидя","Армейский жим","Махи гантелями в стороны","Махи в наклоне"],
+"Бицепс":["Подъём штанги на бицепс","Молотки","Сгибания на скамье Скотта"],
+"Трицепс":["Французский жим","Разгибания на блоке","Жим узким хватом"],
+"Пресс":["Скручивания на блоке","Подъём ног в висе","Скручивания с блином"]};
+const GK=Object.keys(G);
+const QUIPS=["Записал. Железу всё равно, но мне приятно.","Подход засчитан. Мама бы гордилась, если бы знала.","Ну хоть что-то ты сегодня сделал.","Записано. Пульс проверь, вдруг это был последний подход.","Красавчик. Ладно, не красавчик, но подход записан.","Ещё один в копилку. Суставы тихо тебя ненавидят.","Ого. Почти похоже на усилие.","Записал. Врач скорой уже в курсе."];
+const RD=["⏱ Отдых закончился. Железо зовёт, оно не умеет ждать.","⏱ Время вышло. Хватит залипать в телефоне.","⏱ Пора. Следующий подход сам себя не сделает.","⏱ Отдохнул? Отлично. Верни долг штанге.","⏱ Таймер всё. Ты вообще жив? Тогда вперёд."];
+const IT=[[4,"домашнего кота","Кот при этом всё равно тебя не уважает."],[12,"французского бульдога","Он хрюкает, ты хрюкаешь. Семья."],[70,"среднего мужика","Целого человека поднял. Жаль, не того, кого хотелось бы."],[100,"холодильника","Холодильник. Пустой, потому что ты на ЗОЖе."],[250,"пианино","Сыграл бы на нём хоть что-то, а то только железо мучаешь."],[900,"Smart ForTwo","Ты не атлет, ты эвакуатор."],[1300,"Volkswagen Golf","Гольф. Нет, не тот, в который играют."],[2500,"бегемота","Бегемоты убивают больше людей, чем львы. Ты взял реванш за человечество."],[6000,"трицератопса","Ебать ты Оптимус Прайм: поднял трицератопса и положил его на лопатки."],[12000,"городского автобуса","Пассажиры в шоке, водитель просит вернуть маршрут."],[41000,"Боинга 737","Пустого, но кому какая разница. Лётчики плачут."],[150000,"синего кита","Гринпис хочет с тобой поговорить. Или нанять."],[420000,"МКС","Экипаж просит вернуть станцию."]];
+let D;try{D=JSON.parse(localStorage.getItem('fit'))}catch(e){}
+D=D||{done:[],cust:[],rest:90,act:null};
+const save=()=>{try{localStorage.setItem('fit',JSON.stringify(D))}catch(e){}};
+let V='home',P=[],GN='',ADD=false,LIST=[],SM=null,restEnd=0;
+const $=document.getElementById('app'),rnd=a=>a[Math.floor(Math.random()*a.length)];
+const f=x=>String(+(+x).toFixed(2)),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tot=s=>s.reduce((a,x)=>a+x[0]*x[1],0),vol=w=>Object.values(w.sets).reduce((a,s)=>a+tot(s),0);
+const dt=i=>new Date(i).toLocaleDateString('ru',{day:'2-digit',month:'2-digit'});
+const B=(l,fn,c='')=>`<button class="b ${c}" onclick="${fn}">${l}</button>`;
+const home=B('⬅️ Меню','V="home";R()','s');
+function toast(m){const e=document.getElementById('t');e.textContent=m;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2500)}
+function vib(){try{tg.HapticFeedback.notificationOccurred('success')}catch(e){try{navigator.vibrate(200)}catch(_){}}}
+function lastSet(n){const a=D.act;if(a&&a.sets[n]&&a.sets[n].length)return a.sets[n].slice(-1)[0];
+for(let i=D.done.length-1;i>=0;i--){const s=D.done[i].sets[n];if(s&&s.length)return s[s.length-1]}return[20,10]}
+function dfl(){const a=D.act;[a.w,a.r]=lastSet(a.plan[a.i])}
+function compare(t){if(t<4)return`Суммарно ${f(t)} кг. Это вес пары носков. Железо даже не заметило, что ты приходил.`;
+const [m,n,j]=rnd(IT.filter(x=>x[0]<=t).slice(-3));const k=t/m;
+return`Ты поднял суммарно <b>${f(t)} кг</b>.<br>Это примерно ×${k>=10?Math.round(k):f(k)} ${n} (${m} кг).<br><i class=m>${j}</i>`}
+function newW(){if(D.local){}ADD=false;if(D.done.length)V='choose';else{P=[];V='groups'}R()}
+function build(){P=[];V='groups';R()}
+function gsel(i){GN=GK[i];V='ex';R()}
+function pk(i){pkn(LIST[i])}
+function pkn(n){if(D.act&&ADD){const a=D.act;if(!a.plan.includes(n))a.plan.push(n);a.i=a.plan.indexOf(n);dfl();ADD=false;V='set';save()}
+else{if(!P.includes(n))P.push(n);V='groups'}R()}
+function addC(){const v=document.getElementById('cn').value.trim().slice(0,50);if(!v)return;
+if(!LIST.includes(v))D.cust.push({g:GN,n:v});save();pkn(v)}
+function startW(pl){D.act={t:new Date().toISOString(),plan:[...pl],i:0,sets:{}};dfl();save();V='set';R()}
+function tpl(i){startW(D.done[i].order)}
+function cw(d){const a=D.act;a.w=Math.max(0,+(a.w+d).toFixed(2));R()}
+function cr(d){const a=D.act;a.r=Math.max(1,a.r+d);R()}
+function addSet(){const a=D.act,n=a.plan[a.i];(a.sets[n]=a.sets[n]||[]).push([a.w,a.r]);
+restEnd=D.rest?Date.now()+D.rest*1000:0;try{tg.HapticFeedback.impactOccurred('medium')}catch(e){}toast(rnd(QUIPS));save();R()}
+function del(i){const a=D.act,n=a.plan[a.i];a.sets[n].splice(i,1);save();R();toast('Подход удалён. Как будто и не было. Как твои обещания.')}
+function mv(d){const a=D.act,j=a.i+d;if(j<0||j>=a.plan.length)return toast('Дальше некуда. Добавь упражнение или заканчивай.');a.i=j;dfl();save();R()}
+function rest(){const s=[0,60,90,120,180];D.rest=s[(s.indexOf(D.rest)+1)%s.length];save();R()}
+function fin(){const a=D.act,order=a.plan.filter(n=>a.sets[n]&&a.sets[n].length);restEnd=0;
+if(!order.length){D.act=null;save();V='home';R();return toast('Ни одного подхода. Ты просто пришёл посидеть? Тренировка удалена.')}
+const w={t:a.t,order,sets:a.sets};SM={n:order.reduce((x,k)=>x+a.sets[k].length,0),m:Math.round((Date.now()-new Date(a.t))/6e4),t:vol(w)};
+D.done.push(w);D.act=null;save();V='sum';R()}
+function xp(i){SM=LIST[i];V='xp';R()}
+function R(){const a=D.act;let h='';
+if(V=='home'){h=`<h1>💪 Фитнес-трекер</h1><p class=m>Привет, кожаный мешок. Готов превращать калории в боль?</p>`+(a?B('▶️ Продолжить тренировку','V="set";R()','p'):'')+B('🏋️ Новая тренировка','newW()',a?'':'p')+B('📈 Прогресс','V="prog";R()')}
+else if(V=='choose'){h=`<h2>Повторим старое или соберём новое?</h2>`+B('🔁 Готовая/старая','V="old";R()','p')+B('🆕 Собрать новую','build()')+home}
+else if(V=='old'){h=`<h2>Какую повторяем?</h2>`+D.done.map((w,i)=>[w,i]).slice(-6).reverse().map(([w,i])=>B(`${dt(w.t)}: ${esc(w.order.join(', '))}`,`tpl(${i})`)).join('')+B('⬅️ Назад','V="choose";R()','s')}
+else if(V=='groups'){h=`<h2>${ADD?'Добавить упражнение':'Выбери группу мышц'}</h2>`+(!ADD&&P.length?`<div class=c>${P.map(esc).join('<br>')}</div>`:'')+
+`<div class=g>${GK.map((g,i)=>B(g,`gsel(${i})`)).join('')}</div>`+
+(ADD?B('⬅️ Назад к подходам','ADD=false;V="set";R()','s'):(P.length?B('🚀 Начать','startW(P)','p')+B('🗑 Сбросить','build()','s'):home))}
+else if(V=='ex'){LIST=[...G[GN],...D.cust.filter(c=>c.g==GN).map(c=>c.n)];
+h=`<h2>${GN}</h2>`+LIST.map((n,i)=>B(esc(n)+(i>=G[GN].length?' ⭐':''),`pk(${i})`)).join('')+
+`<div class=row><input id=cn placeholder="Своё упражнение"><button class=b onclick="addC()">➕</button></div>`+B('⬅️ Группы','V="groups";R()','s')}
+else if(V=='set'&&a){const n=a.plan[a.i],ss=a.sets[n]||[];
+h=`<div class=m>${a.i+1}/${a.plan.length}</div><h2>${esc(n)}</h2>`+(restEnd>Date.now()?`<div class=rest id=rt></div>`:'')+
+`<div class=c>${ss.map((s,i)=>`<div class=row><span>${i+1}. ${f(s[0])} кг × ${s[1]}</span><button class="b x" onclick="del(${i})">✕</button></div>`).join('')||'<span class=m>Пока пусто. Железо ждёт.</span>'}</div>`+
+`<div class=c><div class=m>Вес, кг</div><div class=g3>${[-10,-5,-2.5].map(d=>B(d,`cw(${d})`)).join('')}</div>
+<input type=number step=0.5 value="${f(a.w)}" onchange="D.act.w=Math.max(0,+this.value||0)">
+<div class=g3>${[2.5,5,10].map(d=>B('+'+d,`cw(${d})`)).join('')}</div>
+<div class=m style="margin-top:8px">Повторы</div><div class=row>${B('−','cr(-1)')}<input type=number value="${a.r}" onchange="D.act.r=Math.max(1,+this.value||1)">${B('+','cr(1)')}</div></div>`+
+B('✅ Записать подход','addSet()','p')+`<div class=g>${B('◀️','mv(-1)')}${B('Следующее ▶️','mv(1)')}</div>`+
+`<div class=g style="margin-top:8px">${B(D.rest?`⏱ Отдых: ${D.rest} с`:'⏱ Отдых: выкл','rest()')}${B('➕ Упражнение','ADD=true;V="groups";R()')}</div>`+B('🏁 Закончить','fin()','s')}
+else if(V=='sum'){h=`<h2>🏁 Тренировка окончена</h2><p>${SM.n} подходов за ${SM.m} мин.</p><div class=c>${compare(SM.t)}</div>`+B('📈 Прогресс','V="prog";R()')+home}
+else if(V=='prog'){if(!D.done.length)h=`<h2>Прогресса нет, потому что нет тренировок. Гениально, да?</h2>`+home;
+else{const L=D.done.slice(-5).reverse();h=`<h2>Последние тренировки</h2><div class=c>${L.map(w=>`<div class=row><span>${dt(w.t)}</span><span class=m>${Object.values(w.sets).reduce((x,s)=>x+s.length,0)} подх.</span><b>${f(vol(w))} кг</b></div>`).join('')}</div>`;
+if(L.length>1){const d=vol(L[0])-vol(L[1]);h+=`<p>${d>0?`📈 +${f(d)} кг к прошлому разу. Растёшь, зараза.`:d<0?`📉 ${f(d)} кг к прошлому разу. Диван скучал, понимаю.`:'😐 Ровно как в прошлый раз. Стабильность — признак мастерства или лени.'}</p>`}
+const seen=[];for(let i=D.done.length-1;i>=0;i--)D.done[i].order.forEach(n=>{if(!seen.includes(n))seen.push(n)});LIST=seen.slice(0,15);
+h+=`<h2>По упражнениям</h2>`+LIST.map((n,i)=>B('📊 '+esc(n),`xp(${i})`)).join('')+home}}
+else if(V=='xp'){const n=SM,W=D.done.filter(w=>w.sets[n]).slice(-6),mx=W.map(w=>Math.max(...w.sets[n].map(s=>s[0]))),pr=Math.max(...D.done.filter(w=>w.sets[n]).flatMap(w=>w.sets[n].map(s=>s[0])));
+h=`<h2>${esc(n)}</h2>`+W.map((w,i)=>`<div class=c><div class=row><span>${dt(w.t)}</span><span class=m>${w.sets[n].length} подх. · объём ${f(tot(w.sets[n]))} кг</span><b>${f(mx[i])} кг</b></div><div class=bar style="width:${Math.max(5,mx[i]/pr*100)}%"></div></div>`).join('')+`<p>🏆 Рекорд: ${f(pr)} кг</p>`;
+if(W.length>1){const d=mx[mx.length-1]-mx[0];h+=`<p>${d>0?`За период макс. вес вырос на ${f(d)} кг. Не всё потеряно.`:d<0?`Макс. вес упал на ${f(-d)} кг. Бывает. У всех. Кроме тех, кто врёт.`:'Вес не меняется. Либо плато, либо ты уже достиг совершенства.'}</p>`}
+h+=B('⬅️ Прогресс','V="prog";R()','s')}
+else{V='home';return R()}
+$.innerHTML=h;window.scrollTo(0,0);tick()}
+function tick(){const e=document.getElementById('rt');if(e&&restEnd)e.textContent='⏱ Отдых: '+Math.max(0,Math.ceil((restEnd-Date.now())/1000))+' с'}
+setInterval(()=>{if(!restEnd)return;if(restEnd<=Date.now()){restEnd=0;toast(rnd(RD));vib();if(V=='set')R()}else tick()},500);
+R();
+</script></body></html>
